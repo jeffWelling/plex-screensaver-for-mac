@@ -120,7 +120,7 @@ Tests cover lifecycle cancellation, reservation ownership, cache coordination an
 
 ## Release validation
 
-`Version.xcconfig` holds the shared marketing version and build number for the screensaver, Options companion, and development targets. `make bump-patch`, `make bump-minor`, and `make bump-major` update it consistently.
+`Version.xcconfig` holds the shared marketing version and build number for the Mac screensaver, Options companion, and development targets. The Windows version has its own number in `windows/Directory.Build.props`. `make bump-patch`, `make bump-minor`, and `make bump-major` update it consistently.
 
 CI builds a universal Release screensaver, verifies both architectures for the screensaver and Options app, builds SaverTest, and runs tests with complete Swift concurrency checking on macOS 15 and 26. CI retains clearly labelled unsigned screensaver and Options artifacts.
 

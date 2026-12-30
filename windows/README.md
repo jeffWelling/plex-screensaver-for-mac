@@ -108,7 +108,7 @@ export PATH="/opt/homebrew/opt/dotnet@10/bin:$PATH"
 export DOTNET_ROOT="/opt/homebrew/opt/dotnet@10/libexec"
 ```
 
-Both scripts run the tests, publish self-contained single-file builds, and write `dist/Montage-<version>-windows-<arch>.zip` for x64 and arm64 plus `dist/SHA256SUMS`. The version comes from [`Version.xcconfig`](../Version.xcconfig), shared with the Mac build. Each run first removes earlier packages from `dist`.
+Both scripts run the tests, publish self-contained single-file builds, and write `dist/Montage-<version>-windows-<arch>.zip` for x64 and arm64 plus `dist/SHA256SUMS`. The version comes from `MontageVersion` in [`Directory.Build.props`](Directory.Build.props). It is separate from the Mac version; when you raise it, raise `MontageBuild` too. Each run first removes earlier packages from `dist`.
 
 | `build.sh` | `build.ps1` | Effect |
 |------------|-------------|--------|

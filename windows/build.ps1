@@ -16,8 +16,8 @@ function Invoke-DotNet {
 Push-Location -LiteralPath $PSScriptRoot # global.json applies from here
 $staging = $null
 try {
-    $xcconfig = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..\Version.xcconfig')
-    if ($xcconfig -notmatch 'MARKETING_VERSION\s*=\s*([0-9.]+)') { throw 'MARKETING_VERSION not found in Version.xcconfig.' }
+    $props = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'Directory.Build.props')
+    if ($props -notmatch '<MontageVersion>([0-9.]+)<') { throw 'MontageVersion not found in Directory.Build.props.' }
     $version = $Matches[1]
 
     # Packages from an earlier run must not pass for the result of this one.

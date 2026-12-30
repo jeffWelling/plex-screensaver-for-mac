@@ -20,8 +20,8 @@ done
 cd -- "$(dirname -- "$0")" # global.json applies from here
 command -v zip >/dev/null || { echo "build.sh needs zip." >&2; exit 1; }
 if command -v sha256sum >/dev/null; then sha256="sha256sum"; else sha256="shasum -a 256"; fi
-version=$(sed -nE 's/^MARKETING_VERSION *= *([0-9.]+).*/\1/p' ../Version.xcconfig)
-[ -n "$version" ] || { echo "MARKETING_VERSION not found in Version.xcconfig." >&2; exit 1; }
+version=$(sed -nE 's/.*<MontageVersion>([0-9.]+)<.*/\1/p' Directory.Build.props)
+[ -n "$version" ] || { echo "MontageVersion not found in Directory.Build.props." >&2; exit 1; }
 
 # Packages from an earlier run must not pass for the result of this one.
 mkdir -p dist

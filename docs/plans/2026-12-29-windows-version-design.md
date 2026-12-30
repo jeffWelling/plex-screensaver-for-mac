@@ -5,7 +5,7 @@
 
 ## Goal
 
-A native Windows screensaver with every user-facing feature of Montage for macOS 0.7.7, kept in this repository under `windows/` and sharing `Version.xcconfig`. "Feature complete" means every row of the parity table below is implemented, or is listed under *Deliberate differences* with a reason.
+A native Windows screensaver with every user-facing feature of Montage for macOS 0.7.7, kept in this repository under `windows/` with its own version number, starting at 0.0.1. "Feature complete" means every row of the parity table below is implemented, or is listed under *Deliberate differences* with a reason.
 
 Supported systems: Windows 10 22H2 and Windows 11, x64 and Arm64.
 
@@ -35,7 +35,7 @@ All logic lives in `Montage.Core` behind small interfaces, including the grid co
 
 **Packages:** only `xunit`, `xunit.runner.visualstudio` and `Microsoft.NET.Test.Sdk`, plus Microsoft's runtime packs. No other NuGet dependency.
 
-**Build settings:** nullable enabled, warnings as errors, invariant culture for all persisted or transmitted text. `Directory.Build.props` reads `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` from `../Version.xcconfig`.
+**Build settings:** nullable enabled, warnings as errors, invariant culture for all persisted or transmitted text. `Directory.Build.props` sets the Windows version (`MontageVersion`, `MontageBuild`), independent of the Mac's `Version.xcconfig`.
 
 ## Contracts
 
