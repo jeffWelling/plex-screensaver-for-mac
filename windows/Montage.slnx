@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Montage.Core/Montage.Core.csproj" />
+    <Project Path="src/Montage.Windows/Montage.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Montage.Core.Tests/Montage.Core.Tests.csproj" />
+    <Project Path="tests/Montage.Windows.Tests/Montage.Windows.Tests.csproj" />
+  </Folder>
+</Solution>

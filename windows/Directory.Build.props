@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <!-- The Windows version, independent of the Mac's Version.xcconfig. build.sh and build.ps1 read it here. -->
+  <PropertyGroup>
+    <MontageVersion>0.0.1</MontageVersion>
+    <MontageBuild>1</MontageBuild>
+    <Version>$(MontageVersion)</Version>
+    <AssemblyVersion>$(MontageVersion).$(MontageBuild)</AssemblyVersion>
+    <FileVersion>$(MontageVersion).$(MontageBuild)</FileVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>
