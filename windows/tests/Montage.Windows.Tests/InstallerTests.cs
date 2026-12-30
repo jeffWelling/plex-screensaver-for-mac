@@ -5,7 +5,7 @@ namespace Montage.Windows.Tests;
 
 public class InstallerTests
 {
-    private sealed class Files : IInstallerFiles
+    internal sealed class Files : IInstallerFiles
     {
         public Dictionary<string, string> Contents { get; } = new(StringComparer.OrdinalIgnoreCase);
         public HashSet<string> InUse { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -39,7 +39,7 @@ public class InstallerTests
                 .ToList();
     }
 
-    private sealed class Registry : IInstallerRegistry
+    internal sealed class Registry : IInstallerRegistry
     {
         public Dictionary<(string Key, string Name), object> Values { get; } = [];
         public string? Read(string key, string name) => Values.GetValueOrDefault((key, name))?.ToString();
@@ -57,13 +57,17 @@ public class InstallerTests
         }
     }
 
-    private sealed class Shell : IInstallerShell
+    internal sealed class Shell : IInstallerShell
     {
         public (string Link, string Target, string Arguments)? Shortcut { get; private set; }
         public bool? Active { get; private set; }
         public (string File, string Directory)? Deferred { get; private set; }
-        public void CreateShortcut(string linkPath, string target, string arguments, string description) =>
+        public Action? Shortcutting { get; set; }
+        public void CreateShortcut(string linkPath, string target, string arguments, string description)
+        {
+            Shortcutting?.Invoke();
             Shortcut = (linkPath, target, arguments);
+        }
         public void SetScreenSaverActive(bool active) => Active = active;
         public void DeleteAfterExit(string file, string directory) => Deferred = (file, directory);
         public List<string> Running { get; } = [];
@@ -89,7 +93,7 @@ public class InstallerTests
     private void Install(string content = "v1")
     {
         _files.Contents[Source] = content;
-        Assert.True(Installer.Install(Source, "1.2.3", NeverAsked));
+        Assert.True(Installer.Install(Source, "1.2.3", select: true, NeverAsked));
     }
 
     private static bool NeverAsked() => throw new InvalidOperationException("Nothing else was running.");
@@ -136,7 +140,7 @@ public class InstallerTests
         var values = _registry.Values.ToDictionary();
         var asked = 0;
 
-        Assert.False(Installer.Install(Source, "2.0.0", () => ++asked < 3));
+        Assert.False(Installer.Install(Source, "2.0.0", select: true, () => ++asked < 3));
         Assert.Equal(UninstallResult.Cancelled, Installer.Uninstall(Source, () => false));
 
         Assert.Equal(3, asked);
@@ -150,7 +154,7 @@ public class InstallerTests
         Install("v1");
         _shell.Running.Add(_paths.Target);
         _files.Contents[Source] = "v2";
-        Assert.True(Installer.Install(Source, "2.0.0", () =>
+        Assert.True(Installer.Install(Source, "2.0.0", select: true, () =>
         {
             _shell.Running.Clear();
             return true;
@@ -164,7 +168,7 @@ public class InstallerTests
         Install("v1");
         _files.InUse.Add(_paths.Target);
         _files.Contents[Source] = "v2";
-        Assert.Throws<IOException>(() => Installer.Install(Source, "2.0.0", NeverAsked));
+        Assert.Throws<IOException>(() => Installer.Install(Source, "2.0.0", select: true, NeverAsked));
         Assert.Equal("v1", _files.Contents[_paths.Target]);
         Assert.DoesNotContain(_paths.Target, _files.Moved); // never moved aside
 
@@ -179,7 +183,7 @@ public class InstallerTests
         Install("v1");
         Install("v2");
         _files.InUse.Add(_paths.Previous);
-        Assert.True(Installer.Install(_paths.Previous, "1.0.0", NeverAsked));
+        Assert.True(Installer.Install(_paths.Previous, "1.0.0", select: true, NeverAsked));
         Assert.Equal("v1", _files.Contents[_paths.Target]);
         Assert.Equal("v1", _files.Contents[_paths.Previous]);
     }
@@ -188,9 +192,72 @@ public class InstallerTests
     public void ReinstallingFromTheInstalledCopyCopiesNothing()
     {
         Install("v1");
-        Installer.Install(_paths.Target, "1.2.3", NeverAsked);
+        Installer.Install(_paths.Target, "1.2.3", select: true, NeverAsked);
         Assert.Equal("v1", _files.Contents[_paths.Target]);
         Assert.False(_files.Exists(_paths.Previous));
+    }
+
+    private void InstallUnselected()
+    {
+        _files.Contents[Source] = "v1";
+        Assert.True(Installer.Install(Source, "1.2.3", select: false, NeverAsked));
+    }
+
+    [Fact]
+    public void InstallingWithoutSelectingLeavesACleanDesktopAlone()
+    {
+        InstallUnselected();
+        Assert.Equal("v1", _files.Contents[_paths.Target]);
+        Assert.NotNull(_shell.Shortcut);
+        Assert.Null(Saver);
+        Assert.Null(Active);
+        Assert.Null(_shell.Active);
+    }
+
+    [Fact]
+    public void InstallingWithoutSelectingLeavesAnotherScreensaverAlone()
+    {
+        Select("bubbles.scr", "0");
+        InstallUnselected();
+        Assert.Equal("bubbles.scr", Saver);
+        Assert.Equal("0", Active);
+        Assert.Null(_shell.Active);
+    }
+
+    [Fact]
+    public void DeselectingOnReinstallRestoresTheEarlierScreensaver()
+    {
+        Select("bubbles.scr", "1");
+        Install();
+        InstallUnselected();
+        Assert.Equal("bubbles.scr", Saver);
+        Assert.Equal("1", Active);
+        Assert.True(_shell.Active);
+        Assert.False(Installer.IsSelected);
+
+        Select("ribbons.scr", "1");
+        Installer.Uninstall(Source, NeverAsked);
+        Assert.Equal("ribbons.scr", Saver);
+    }
+
+    [Fact]
+    public void ReportsWhatIsInstalledAndSelected()
+    {
+        Assert.False(Installer.IsInstalled);
+        Assert.Null(Installer.InstalledVersion);
+        Assert.False(Installer.IsSelected);
+        Install();
+        Assert.True(Installer.IsInstalled);
+        Assert.Equal("1.2.3", Installer.InstalledVersion);
+        Assert.True(Installer.IsSelected);
+
+        _registry.DeleteKey(Montage.Windows.Installation.Installer.UninstallKey);
+        Assert.True(Installer.IsInstalled);
+        Assert.Null(Installer.InstalledVersion);
+        // A version left in the registry means nothing without the program.
+        Install();
+        _files.Contents.Remove(_paths.Target);
+        Assert.Null(Installer.InstalledVersion);
     }
 
     [Fact]

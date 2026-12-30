@@ -4,33 +4,32 @@ Montage is a screensaver that displays a rotating mosaic of artwork from Plex, J
 
 ## Install
 
-1. Get `Montage-<version>-windows-x64.zip`, or `-arm64.zip` for an Arm PC. **Settings → System → About → System type** says which you have. The zips come from a release, from the artifacts of a CI run, or from [your own build](#building). `SHA256SUMS` lists their checksums.
-2. Right-click the zip and choose **Extract All**.
-3. Double-click `Install.cmd`.
+1. Get `Montage-Setup-<version>-x64.exe`, or `-arm64.exe` for an Arm PC. **Settings → System → About → System type** says which you have. The files come from a release, from the artifacts of a CI run, or from [your own build](#building). `SHA256SUMS` lists their checksums.
+2. Run it and follow the wizard.
 
-No administrator rights are needed. Installation:
+The wizard shows the licence and asks one question: whether to use Montage as your screensaver. No administrator rights are needed. Installation:
 
 - copies Montage to `%LOCALAPPDATA%\Programs\Montage\Montage.scr`, keeping the version it replaces in `Previous\`;
-- selects it as your screensaver;
+- selects it as your screensaver, unless you clear that box;
 - adds **Montage Options** to the Start menu and **Montage** to **Settings → Apps**.
 
-You can delete the extracted folder afterwards. To update, run `Install.cmd` from the newer zip.
+The last page can open Montage Options so that you can choose your artwork. You can delete the setup file afterwards. To update, run the newer setup file. Clearing the box when Montage is already selected brings back the screensaver you had before.
 
 Then check how long Windows waits before starting a screensaver: open Start, search for **Change screen saver**, and set **Wait**. **On resume, display logon screen** in the same window is Windows' own setting.
 
 ### SmartScreen warning
 
-This build is not signed: the project has no code-signing certificate. Windows may show **Windows protected your PC** or a security warning when you run `Install.cmd`, and may warn again when you first open Montage Options. If you trust where you got the file, choose **More info → Run anyway**. You can compare the zip with `SHA256SUMS` first:
+This build is not signed: the project has no code-signing certificate. Windows may show **Windows protected your PC** or a security warning when you run the setup file, and may warn again when you first open Montage Options. If you trust where you got the file, choose **More info → Run anyway**. You can compare the file with `SHA256SUMS` first:
 
 ```powershell
-Get-FileHash .\Montage-<version>-windows-x64.zip
+Get-FileHash .\Montage-Setup-<version>-x64.exe
 ```
 
 Where **Smart App Control** or a company policy blocks unsigned programs, Montage will not run.
 
 ## Uninstall
 
-Use **Settings → Apps → Installed apps → Montage → Uninstall**, or double-click `Uninstall.cmd` from an extracted zip. If Montage is still the selected screensaver, the one you had before is selected again.
+Use **Settings → Apps → Installed apps → Montage → Uninstall**. If Montage is still the selected screensaver, the one you had before is selected again.
 
 Uninstalling keeps your settings, saved artwork and sign-in tokens. To remove them too, delete the folder `%LOCALAPPDATA%\Montage`, then open **Credential Manager → Windows Credentials** and remove the generic credentials whose names begin `Montage/`. The folder `%TEMP%\.net\Montage`, where the program unpacks some of its libraries, can also be deleted.
 
@@ -57,7 +56,7 @@ Tokens are never written to `settings.json` or the log. Passwords are not saved.
 
 ## Differences from macOS
 
-- **Installing:** a zip and `Install.cmd` instead of a `.saver` bundle. One copy is installed, and its name carries no version.
+- **Installing:** a setup wizard instead of a `.saver` bundle. One copy is installed, and its name carries no version.
 - **Options:** Montage Options is a Start menu shortcut to the same program as the screensaver, not a separate app, and shares its settings with it.
 - **Credentials:** Windows Credential Manager replaces Keychain. There is no separate unlock step, so **Unlock saved credentials** is **Try again**.
 - **Local folders:** the folder's path is saved; if the folder moves, choose it again. Hidden and system files, symbolic links and junctions are skipped. JPEG, PNG, BMP, GIF, TIFF and ICO files work; HEIC, AVIF and WebP need the matching codec installed in Windows.
@@ -69,13 +68,11 @@ Tokens are never written to `settings.json` or the log. Passwords are not saved.
 
 **Montage never starts.** Set **Wait** in Screen Saver Settings. It must be shorter than the time after which Windows turns the display off (**Settings → System → Power**). A company policy can also disable screensavers.
 
-**Montage is missing from the Screen Saver Settings list.** Windows lists a screensaver installed for one user only while it is selected. If you picked another one, run `Install.cmd` again.
+**Montage is missing from the Screen Saver Settings list.** Windows lists a screensaver installed for one user only while it is selected. If you picked another one, run the setup file again with **Use Montage as my screensaver** ticked.
 
 **The screensaver closes by itself.** Any key, click, wheel, touch, pointer movement of more than a few pixels, or another application taking focus ends it. A mouse on an uneven surface can be enough.
 
-**`Install.cmd` says `Montage.scr` is not in this folder.** It was opened from inside the zip. Extract the whole zip first.
-
-**Montage could not be started.** Check that the zip matches your PC. An arm64 build does not run on an x64 PC.
+**The setup file does not start.** Check that it matches your PC. The arm64 file does not run on an x64 PC.
 
 **No artwork source configured, or no libraries selected.** Open Montage Options, sign in or choose a folder, select at least one library, and press **Apply and Close**.
 
@@ -95,7 +92,7 @@ On Windows, with Windows PowerShell 5.1 or PowerShell 7:
 powershell -ExecutionPolicy Bypass -File windows\build.ps1
 ```
 
-On macOS or Linux (needs `zip`):
+On macOS or Linux:
 
 ```sh
 windows/build.sh
@@ -108,7 +105,7 @@ export PATH="/opt/homebrew/opt/dotnet@10/bin:$PATH"
 export DOTNET_ROOT="/opt/homebrew/opt/dotnet@10/libexec"
 ```
 
-Both scripts run the tests, publish self-contained single-file builds, and write `dist/Montage-<version>-windows-<arch>.zip` for x64 and arm64 plus `dist/SHA256SUMS`. The version comes from `MontageVersion` in [`Directory.Build.props`](Directory.Build.props). It is separate from the Mac version; when you raise it, raise `MontageBuild` too. Each run first removes earlier packages from `dist`.
+Both scripts run the tests, publish self-contained single-file builds, and write `dist/Montage-Setup-<version>-<arch>.exe` for x64 and arm64 plus `dist/SHA256SUMS`. A setup file is the published program under another name: run as an `.exe` it shows the wizard, and installing copies it as `Montage.scr`. The version comes from `MontageVersion` in [`Directory.Build.props`](Directory.Build.props). It is separate from the Mac version; when you raise it, raise `MontageBuild` too. Each run first removes earlier packages from `dist`.
 
 | `build.sh` | `build.ps1` | Effect |
 |------------|-------------|--------|
@@ -135,7 +132,7 @@ The Windows projects compile on macOS and Linux but their tests cannot run there
 | `src/Montage.Core` | All logic, with no Windows or WPF references |
 | `src/Montage.Windows` | WPF views, image decoding, Credential Manager, power, displays, installation |
 | `tests/` | xUnit tests for each |
-| `packaging/` | Files that go into the zip, and the icon |
+| `packaging/` | The icon and the script that draws it |
 
 See the [design](../docs/plans/2026-12-29-windows-version-design.md) for the contracts between them.
 
@@ -155,7 +152,7 @@ dotnet run --project src/Montage.Windows -- /w
 
 With sample artwork, the window also has controls for the offline and delay settings.
 
-Other arguments: `/s` full screen, `/p <hwnd>` thumbnail, `/c[:hwnd]` or none for Options, `/install` and `/uninstall`. Install works only from a published `Montage.scr`.
+Other arguments: `/s` full screen, `/p <hwnd>` thumbnail, `/c[:hwnd]` or none for Options, `/install` (the setup wizard) and `/uninstall`. A published build with an `.exe` name and no argument also opens the wizard. Installing does not work from a development build.
 
 ### Debug overlay
 

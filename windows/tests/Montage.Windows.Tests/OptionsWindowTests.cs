@@ -32,6 +32,13 @@ public sealed class RenderTheoryAttribute : TheoryAttribute
     }
 }
 
+/// <summary>Tests that show Fluent-themed windows run one at a time: the theme is shared by the process.</summary>
+internal static class ThemedWindows
+{
+    public const string Name = "Themed windows";
+}
+
+[Collection(ThemedWindows.Name)]
 public class OptionsWindowTests
 {
     private sealed class Fake : IOptionsServices, IOptionsCredentials, IOfflineArtworkPreparing, IOptionsPlatform,
@@ -152,7 +159,7 @@ public class OptionsWindowTests
         }
     }
 
-    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    internal static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
         {
@@ -620,12 +627,13 @@ public class OptionsWindowTests
         window.Close();
     });
 
-    private static void Save(FrameworkElement element, string path)
+    internal static void Save(FrameworkElement element, string path, int scale = 1)
     {
         var bounds = new Rect(0, 0, element.ActualWidth, element.ActualHeight);
         var picture = new DrawingVisual();
         using (var context = picture.RenderOpen()) context.DrawRectangle(new VisualBrush(element), null, bounds);
-        var bitmap = new RenderTargetBitmap((int)bounds.Width, (int)bounds.Height, 96, 96, PixelFormats.Pbgra32);
+        var bitmap = new RenderTargetBitmap((int)bounds.Width * scale, (int)bounds.Height * scale, 96 * scale, 96 * scale,
+            PixelFormats.Pbgra32);
         bitmap.Render(picture);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));

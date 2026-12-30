@@ -21,6 +21,10 @@
     <ProjectReference Include="../Montage.Core/Montage.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Shown by the setup wizard. -->
+    <EmbeddedResource Include="../../../LICENSE" LogicalName="LICENSE" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Montage.Windows.Tests" />
   </ItemGroup>
 </Project>

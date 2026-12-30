@@ -26,6 +26,13 @@ public sealed record CommandLine(LaunchMode Mode, nint Window = 0, bool UseInsta
         }
     }
 
+    /// <summary>
+    /// The setup file is this program under an .exe name; installed, it is a .scr. Opening it gives
+    /// no arguments. A development build is also an .exe, and opens Options instead.
+    /// </summary>
+    internal static bool OpensSetup(int argumentCount, string runningFile, bool developmentBuild) =>
+        argumentCount == 0 && !developmentBuild && runningFile.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+
     private static CommandLine Development(IReadOnlyList<string> args)
     {
         var result = new CommandLine(LaunchMode.Development);

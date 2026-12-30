@@ -15,10 +15,21 @@ internal sealed class Installer(InstallPaths paths, IInstallerFiles files, IInst
     private const string Saver = "SCRNSAVE.EXE";
     private const string Active = "ScreenSaveActive";
 
+    public string InstallDirectory => paths.InstallDirectory;
+
+    public bool IsInstalled => files.Exists(paths.Target);
+
+    /// <summary>Null if Montage is not installed, or nothing records its version.</summary>
+    public string? InstalledVersion => IsInstalled ? registry.Read(UninstallKey, "DisplayVersion") : null;
+
+    public bool IsSelected => IsMontage(registry.Read(DesktopKey, Saver));
+
     /// <summary>
-    /// False, with nothing changed, if another copy was running and <paramref name="retry"/> gave up.
+    /// Installs, and makes Montage the screensaver if <paramref name="select"/>; otherwise it stops
+    /// being the screensaver if it was. False, with nothing changed, if another copy was running and
+    /// <paramref name="retry"/> gave up.
     /// </summary>
-    public bool Install(string runningFile, string version, Func<bool> retry)
+    public bool Install(string runningFile, string version, bool select, Func<bool> retry)
     {
         if (!WaitForOtherCopies(retry)) return false;
         files.CreateDirectory(paths.InstallDirectory);
@@ -38,16 +49,8 @@ internal sealed class Installer(InstallPaths paths, IInstallerFiles files, IInst
             Replace(incoming, paths.Target);
         }
 
-        var current = registry.Read(DesktopKey, Saver);
-        // An upgrade must keep what was selected before Montage.
-        if (!IsSelected(current))
-        {
-            Record("PreviousScreenSaver", current);
-            Record("PreviousScreenSaveActive", registry.Read(DesktopKey, Active));
-        }
-        registry.Write(DesktopKey, Saver, paths.Target);
-        shell.SetScreenSaverActive(true);
-        registry.Write(DesktopKey, Active, "1");
+        if (select) Select();
+        else if (IsSelected) RestorePrevious();
 
         shell.CreateShortcut(paths.Shortcut, paths.Target, "/c", "Configure the Montage screensaver");
         registry.Write(UninstallKey, "DisplayName", "Montage");
@@ -68,7 +71,7 @@ internal sealed class Installer(InstallPaths paths, IInstallerFiles files, IInst
     public UninstallResult Uninstall(string runningFile, Func<bool> retry)
     {
         if (!WaitForOtherCopies(retry)) return UninstallResult.Cancelled;
-        if (IsSelected(registry.Read(DesktopKey, Saver))) RestorePrevious();
+        if (IsSelected) RestorePrevious();
         Try(() => files.Delete(paths.Shortcut));
         registry.DeleteKey(UninstallKey);
         registry.DeleteKey(StateKey);
@@ -96,7 +99,7 @@ internal sealed class Installer(InstallPaths paths, IInstallerFiles files, IInst
         return true;
     }
 
-    private bool IsSelected(string? saver) => !string.IsNullOrEmpty(saver) && Same(saver, paths.Target);
+    private bool IsMontage(string? saver) => !string.IsNullOrEmpty(saver) && Same(saver, paths.Target);
 
     private bool Same(string left, string right) =>
         string.Equals(files.LongPath(left), files.LongPath(right), StringComparison.OrdinalIgnoreCase);
@@ -105,6 +108,20 @@ internal sealed class Installer(InstallPaths paths, IInstallerFiles files, IInst
     {
         if (value is null) registry.DeleteValue(StateKey, name);
         else registry.Write(StateKey, name, value);
+    }
+
+    private void Select()
+    {
+        var current = registry.Read(DesktopKey, Saver);
+        // An upgrade must keep what was selected before Montage.
+        if (!IsMontage(current))
+        {
+            Record("PreviousScreenSaver", current);
+            Record("PreviousScreenSaveActive", registry.Read(DesktopKey, Active));
+        }
+        registry.Write(DesktopKey, Saver, paths.Target);
+        shell.SetScreenSaverActive(true);
+        registry.Write(DesktopKey, Active, "1");
     }
 
     private void RestorePrevious()

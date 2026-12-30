@@ -16,6 +16,7 @@ using Montage.Windows.Hosting;
 using Montage.Windows.Interop;
 using Montage.Windows.Platform;
 using Montage.Windows.Rendering;
+using static Montage.Windows.WindowParts;
 
 namespace Montage.Windows.Options;
 
@@ -29,7 +30,6 @@ public delegate IPlaybackSession ArtworkPreviewFactory(MontageSurfaceView surfac
 public sealed class OptionsWindow : Window
 {
     internal const double TwoColumnWidth = 820;
-    private static readonly FontFamily HeadingFont = new("Bahnschrift");
 
     private readonly OptionsViewModel _model;
     private readonly IOptionsPlatform _platform;
@@ -676,14 +676,6 @@ public sealed class OptionsWindow : Window
         return button;
     }
 
-    // AccessText, because the accent style's template shows the underscore of a plain string.
-    private static void SetLabel(Button button, string label)
-    {
-        if (button.Content is AccessText shown && shown.Text == label) return;
-        button.Content = new AccessText { Text = label };
-        AutomationProperties.SetName(button, label.Replace("_", "", StringComparison.Ordinal));
-    }
-
     private static void ShowSelected(Button button, bool selected)
     {
         if (selected)
@@ -816,13 +808,6 @@ public sealed class OptionsWindow : Window
             : string.Create(CultureInfo.InvariantCulture, $"{count} {unit}{(count == 1 ? "" : "s")} ago");
     }
 
-    private static TextBlock Secondary(string text)
-    {
-        var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 6) };
-        block.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
-        return block;
-    }
-
     /// <summary>Secondary text that hides when empty.</summary>
     private TextBlock Note(Func<string> text)
     {
@@ -842,8 +827,7 @@ public sealed class OptionsWindow : Window
             block.Visibility = Visible(current.Length > 0);
             if (block.Text == current) return;
             block.Text = current;
-            if (current.Length > 0)
-                UIElementAutomationPeer.CreatePeerForElement(block)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            if (current.Length > 0) Announce(block);
         });
         return block;
     }

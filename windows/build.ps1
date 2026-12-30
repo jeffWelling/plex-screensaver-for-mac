@@ -24,7 +24,8 @@ try {
     $dist = Join-Path $PSScriptRoot 'dist'
     New-Item -ItemType Directory -Force -Path $dist | Out-Null
     Get-ChildItem -LiteralPath $dist -File |
-        Where-Object { $_.Name -like 'Montage-*-windows-*.zip' -or $_.Name -eq 'SHA256SUMS' } |
+        Where-Object { $_.Name -like 'Montage-Setup-*.exe' -or $_.Name -like 'Montage-*-windows-*.zip' -or
+            $_.Name -eq 'SHA256SUMS' } |
         Remove-Item -Force
 
     if (-not $SkipTests) {
@@ -37,20 +38,13 @@ try {
     $sums = ''
 
     foreach ($target in $Arch) {
-        $name = "Montage-$version-windows-$target"
+        $name = "Montage-Setup-$version-$target.exe"
         $published = Join-Path $staging "publish-$target"
-        $package = Join-Path $staging $name
+        $setup = Join-Path $staging $name
         Invoke-DotNet publish src/Montage.Windows -c Release -r "win-$target" '-p:DebugType=none' -o $published
-        New-Item -ItemType Directory -Path $package | Out-Null
-        Copy-Item -LiteralPath (Join-Path $published 'Montage.exe') -Destination (Join-Path $package 'Montage.scr')
-        foreach ($file in 'Install.cmd', 'Uninstall.cmd', 'README.txt') {
-            Copy-Item -LiteralPath (Join-Path $PSScriptRoot "packaging\$file") -Destination $package
-        }
-        $zip = Join-Path $staging "$name.zip"
-        $contents = (Get-ChildItem -LiteralPath $package -File).FullName
-        Compress-Archive -LiteralPath $contents -DestinationPath $zip
-        $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-        $sums += "$hash  $name.zip`n"
+        Copy-Item -LiteralPath (Join-Path $published 'Montage.exe') -Destination $setup
+        $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+        $sums += "$hash  $name`n"
     }
 
     # Nothing reaches dist until every architecture has succeeded.

@@ -39,6 +39,15 @@ public class CommandLineTests
     [InlineData("/p:abc")]
     public void APreviewWithoutAWindowOpensOptions(string argument) => Assert.Equal(LaunchMode.Options, Parse(argument).Mode);
 
+    [Theory]
+    [InlineData(0, @"C:\Downloads\Montage-Setup-0.0.1-x64.exe", false, true)]
+    [InlineData(0, @"C:\Downloads\renamed (1).EXE", false, true)]
+    [InlineData(0, @"C:\Programs\Montage\Montage.scr", false, false)]
+    [InlineData(0, @"C:\repo\bin\Montage.exe", true, false)]
+    [InlineData(1, @"C:\Downloads\Montage-Setup-0.0.1-x64.exe", false, false)]
+    public void OnlyADownloadedExeWithoutArgumentsOpensSetup(int arguments, string path, bool development, bool setup) =>
+        Assert.Equal(setup, CommandLine.OpensSetup(arguments, path, development));
+
     [Fact]
     public void ReadsDevelopmentSwitches()
     {

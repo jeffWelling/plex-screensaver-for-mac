@@ -11,7 +11,7 @@ Supported systems: Windows 10 22H2 and Windows 11, x64 and Arm64.
 
 ## Technology
 
-C# on .NET 10 LTS (supported until November 2028) with WPF. The release is one self-contained `Montage.scr` per architecture, so users install no runtime.
+C# on .NET 10 LTS (supported until November 2028) with WPF. The release is one self-contained setup file per architecture, which installs itself as `Montage.scr`, so users install no runtime.
 
 Alternatives considered:
 
@@ -24,7 +24,7 @@ Alternatives considered:
 windows/
   global.json  Directory.Build.props  Montage.slnx  README.md
   build.sh  build.ps1                 test, publish and package
-  packaging/                          Install.cmd, Uninstall.cmd, icon source
+  packaging/                          icon source
   src/Montage.Core/                   net10.0, no Windows or WPF references
   src/Montage.Windows/                net10.0-windows, WPF, AssemblyName Montage
   tests/Montage.Core.Tests/           net10.0, xUnit; runs on macOS and Windows
@@ -128,7 +128,7 @@ Swift actors become classes with a private lock. **A lock is never held across a
 
 ## Windows behavior
 
-**Command line.** `/s` runs full screen, `/p <hwnd>` draws in the Screen Saver Settings thumbnail, `/c[:hwnd]` or no argument opens Options. Arguments are case-insensitive and accept `-` or `/`. `/w` opens the development window. `/install` and `/uninstall` manage the per-user installation.
+**Command line.** `/s` runs full screen, `/p <hwnd>` draws in the Screen Saver Settings thumbnail, `/c[:hwnd]` or no argument opens Options. Arguments are case-insensitive and accept `-` or `/`. `/w` opens the development window. `/install` opens the setup wizard and `/uninstall` removes the per-user installation. A published build whose file name ends in `.exe`, given no argument, is the setup file and opens the wizard too.
 
 **Full screen.** One process with one borderless topmost window per monitor, positioned in physical pixels with per-monitor DPI awareness. Any key, click, wheel, touch, or pointer movement beyond 10 pixels from its first reported position ends it, as does losing activation to another app. A display change rebuilds the windows. The cursor is hidden.
 
@@ -144,7 +144,7 @@ Swift actors become classes with a private lock. **A lock is never held across a
 
 **Local folders.** The folder path is stored directly. Hidden and system files are skipped, and symbolic links and junctions are never followed. Before reading, the opened file's final path must still be inside the chosen folder. HEIC and AVIF work when Windows has the matching codec installed.
 
-**Installation.** `/install` copies the running file to `%LOCALAPPDATA%\Programs\Montage\Montage.scr`, keeps the earlier version as `Previous\Montage.scr`, selects Montage as the current screensaver, and adds a **Montage Options** Start menu shortcut and an entry in Settings → Apps. It needs no administrator rights. `/uninstall` restores the previously selected screensaver if Montage is still selected.
+**Installation.** The setup file is the program itself under an `.exe` name; no installer toolkit is involved. Its wizard has Welcome, Licence, Choices, progress and Finish pages, and its only choice is whether to use Montage as the screensaver. It copies the running file to `%LOCALAPPDATA%\Programs\Montage\Montage.scr`, keeps the earlier version as `Previous\Montage.scr`, and adds a **Montage Options** Start menu shortcut and an entry in Settings → Apps. With the choice ticked it selects Montage as the current screensaver; without it, a Montage that was selected gives way to the screensaver selected before. The exit code is 0 if Montage was installed and 1 otherwise. It needs no administrator rights. `/uninstall` restores the previously selected screensaver if Montage is still selected.
 
 ## Parity table
 
@@ -179,7 +179,7 @@ Swift actors become classes with a private lock. **A lock is never held across a
 | 27 | System Settings thumbnail | `/p` |
 | 28 | Development app with sample artwork, offline and latency simulation, isolated settings | `/w` window |
 | 29 | Debug overlay (`ShowDebugHUD`) | Same key in `settings.json` |
-| 30 | Install, uninstall, version, previous-version backup | `/install`, `/uninstall`, `Previous\` |
+| 30 | Install, uninstall, version, previous-version backup | Setup wizard, `/uninstall`, `Previous\` |
 | 31 | CI build, tests and artifacts | `windows` job in `ci.yml` |
 
 ## Deliberate differences
@@ -192,4 +192,4 @@ Swift actors become classes with a private lock. **A lock is never held across a
 
 ## Testing
 
-Every Mac test whose behavior exists on Windows is ported by name. Tests use fixtures and temporary folders, and never contact Plex or Jellyfin or touch real settings. Windows-only tests cover decoding, Credential Manager under a test prefix, argument parsing, window placement and the Options window. Acceptance runs in a Windows 11 Arm64 VM: install, thumbnail, full screen, Options, live preview, offline playback, and uninstall.
+Every Mac test whose behavior exists on Windows is ported by name. Tests use fixtures and temporary folders, and never contact Plex or Jellyfin or touch real settings. Windows-only tests cover decoding, Credential Manager under a test prefix, argument parsing, window placement, installation, the setup wizard and the Options window. Acceptance runs in a Windows 11 Arm64 VM: install, thumbnail, full screen, Options, live preview, offline playback, and uninstall.

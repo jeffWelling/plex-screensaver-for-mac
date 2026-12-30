@@ -68,7 +68,7 @@ jobs:
         with:
           name: Montage-windows-unsigned
           path: |
-            windows/dist/Montage-*-windows-x64.zip
-            windows/dist/Montage-*-windows-arm64.zip
+            windows/dist/Montage-Setup-*-x64.exe
+            windows/dist/Montage-Setup-*-arm64.exe
             windows/dist/SHA256SUMS
           if-no-files-found: error

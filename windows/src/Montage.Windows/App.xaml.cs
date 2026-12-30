@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
 using Montage.Core.Settings;
@@ -27,7 +29,12 @@ public partial class App : Application
         {
             if (args.ExceptionObject is Exception error) _log?.Failure("unhandled", error);
         };
-        try { Launch(CommandLine.Parse(e.Args)); }
+        try
+        {
+            Launch(CommandLine.OpensSetup(e.Args.Length, Environment.ProcessPath!, IsDevelopmentBuild)
+                ? new CommandLine(LaunchMode.Install)
+                : CommandLine.Parse(e.Args));
+        }
         catch (Exception error) { Fail(error); }
     }
 
@@ -107,22 +114,24 @@ public partial class App : Application
     private static Installer CreateInstaller() => new(InstallPaths.ForCurrentUser(), new WindowsInstallerFiles(),
         new WindowsInstallerRegistry(), new WindowsInstallerShell());
 
+    // An executable beside its libraries; copying it alone would not run.
+    private static bool IsDevelopmentBuild => File.Exists(Path.Combine(AppContext.BaseDirectory, "Montage.dll"));
+
     private void Install(MontageEnvironment environment)
     {
         try
         {
-            var running = Environment.ProcessPath!;
-            // A development build is an executable beside its libraries; copying it alone would not run.
-            if (File.Exists(Path.Combine(AppContext.BaseDirectory, "Montage.dll")))
-                throw new InvalidOperationException("Install from the published Montage.scr, not a development build.");
-            if (!CreateInstaller().Install(running, environment.Version, AskToCloseMontage))
-            {
-                Shutdown(1);
-                return;
-            }
-            MessageBox.Show($"Montage {environment.Version} is installed and selected as your screensaver.\n\n"
-                + "To change its settings, open Montage Options from the Start menu.", "Montage");
-            Shutdown();
+            if (IsDevelopmentBuild)
+                throw new InvalidOperationException("Install with the published setup file, not a development build.");
+            var installed = InstallPaths.ForCurrentUser().Target;
+            var window = new SetupWindow(CreateInstaller(), Environment.ProcessPath!, environment.Version,
+                emulatedOnArm: RuntimeInformation.ProcessArchitecture == Architecture.X64
+                    && RuntimeInformation.OSArchitecture == Architecture.Arm64,
+                askToClose: AskToCloseMontage,
+                openOptions: () => Process.Start(new ProcessStartInfo(installed, "/c") { UseShellExecute = false })?.Dispose(),
+                failed: _log!.Failure);
+            window.Closed += (_, _) => Shutdown(window.Installed ? 0 : 1);
+            window.Show();
         }
         catch (Exception error)
         {
@@ -133,16 +142,22 @@ public partial class App : Application
         }
     }
 
-    private static bool AskToCloseMontage() => MessageBox.Show(
-        "Montage is running. Close Montage Options and the Screen Saver Settings window, then choose OK to try again.",
-        "Montage", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK;
+    private static bool AskToCloseMontage(Window? owner)
+    {
+        const string question =
+            "Montage is running. Close Montage Options and the Screen Saver Settings window, then choose OK to try again.";
+        var answer = owner is null
+            ? MessageBox.Show(question, "Montage", MessageBoxButton.OKCancel, MessageBoxImage.Warning)
+            : MessageBox.Show(owner, question, "Montage", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+        return answer == MessageBoxResult.OK;
+    }
 
     private void Uninstall()
     {
         try
         {
             var installer = CreateInstaller();
-            var result = installer.Uninstall(Environment.ProcessPath!, AskToCloseMontage);
+            var result = installer.Uninstall(Environment.ProcessPath!, () => AskToCloseMontage(null));
             if (result == UninstallResult.Cancelled)
             {
                 Shutdown(1);

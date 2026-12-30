@@ -1,3 +1,1 @@
-*.cmd text eol=crlf
-packaging/README.txt text eol=crlf
 *.sh text eol=lf
