@@ -1,0 +1,21 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <!-- The Mac and Windows builds share one version file. -->
+  <PropertyGroup>
+    <MontageXcconfig>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../Version.xcconfig'))</MontageXcconfig>
+    <MontageVersion>$([System.Text.RegularExpressions.Regex]::Match($(MontageXcconfig), 'MARKETING_VERSION\s*=\s*([0-9.]+)').Groups[1].Value)</MontageVersion>
+    <MontageBuild>$([System.Text.RegularExpressions.Regex]::Match($(MontageXcconfig), 'CURRENT_PROJECT_VERSION\s*=\s*([0-9]+)').Groups[1].Value)</MontageBuild>
+    <Version>$(MontageVersion)</Version>
+    <AssemblyVersion>$(MontageVersion).$(MontageBuild)</AssemblyVersion>
+    <FileVersion>$(MontageVersion).$(MontageBuild)</FileVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

@@ -37,6 +37,10 @@ The source installer also installs **Montage Options.app** in `~/Applications`; 
 
 `make version` reports source and installed versions. `make uninstall` removes only identified Montage screensaver and Options app bundles. Local builds are unsigned by default; they are distinct from signed distribution releases.
 
+## Windows
+
+Montage for Windows is a native screensaver for Windows 10 22H2 and Windows 11, on x64 and Arm64, built from [`windows/`](windows/). See the [Windows README](windows/README.md) for installation, configuration, differences from the Mac version, and development.
+
 ## Configuration
 
 | Setting | Default | Behavior |

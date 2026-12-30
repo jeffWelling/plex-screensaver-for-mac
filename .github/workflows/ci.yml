@@ -46,3 +46,29 @@ jobs:
             build/release/Montage.saver.zip
             build/release/Montage.Options.zip
           if-no-files-found: error
+
+  windows:
+    name: Windows build and tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: windows/global.json
+      - name: Core tests
+        working-directory: windows
+        run: dotnet test tests/Montage.Core.Tests -c Release
+      - name: Windows tests
+        working-directory: windows
+        run: dotnet test tests/Montage.Windows.Tests -c Release
+      - name: Package unsigned x64 and Arm64 builds
+        run: ./windows/build.ps1 -SkipTests
+      - name: Save Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Montage-windows-unsigned
+          path: |
+            windows/dist/Montage-*-windows-x64.zip
+            windows/dist/Montage-*-windows-arm64.zip
+            windows/dist/SHA256SUMS
+          if-no-files-found: error
